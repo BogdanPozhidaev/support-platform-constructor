@@ -1,0 +1,35 @@
+name: support-platform-dev
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DEV_DB_ADMIN:?use scripts/dev.ps1}
+    ports: ["127.0.0.1:55439:5432"]
+    volumes: [support_db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres"]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+  mail:
+    image: axllent/mailpit:v1.27.8
+    ports: ["127.0.0.1:51025:1025","127.0.0.1:58025:8025"]
+  objects:
+    image: chrislusf/seaweedfs:4.56
+    command: ["mini","-dir=/data","-ip.bind=0.0.0.0"]
+    environment:
+      AWS_ACCESS_KEY_ID: app-storage
+      AWS_SECRET_ACCESS_KEY: ${DEV_OBJECT_APP:?required}
+      WEED_ADMIN_PASSWORD: ${DEV_OBJECT_ADMIN:?required}
+      S3_BUCKET: support-private
+    volumes: [support_objects:/data]
+    ports: ["127.0.0.1:59000:8333"]
+  clamd:
+    image: clamav/clamav:stable
+    profiles: [scanner]
+    volumes: [support_signatures:/var/lib/clamav]
+    ports: ["127.0.0.1:53310:3310"]
+volumes:
+  support_db: {}
+  support_objects: {}
+  support_signatures: {}
